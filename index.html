@@ -1,0 +1,557 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Team Mood Tracker | Ultimate</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+      :root {
+        --bg: #f0f2f5;
+        --card: #ffffff;
+        --primary: #4a90e2;
+        --pos: #2ecc71;
+        --neu: #95a5a6;
+        --sos: #e74c3c;
+      }
+      body {
+        font-family: "Inter", sans-serif;
+        background: var(--bg);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 20px;
+        color: #333;
+        margin: 0;
+      }
+      .card {
+        background: var(--card);
+        padding: 25px;
+        border-radius: 24px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+        width: 100%;
+        max-width: 500px;
+        margin-bottom: 20px;
+        box-sizing: border-box;
+      }
+
+      /* Блок времени */
+      .datetime-section {
+        text-align: center;
+        margin-bottom: 15px;
+        padding: 15px;
+        background: #f8f9fa;
+        border-radius: 18px;
+        border: 1px solid #ddd;
+      }
+      #timeStatus {
+        font-weight: bold;
+        font-size: 0.9rem;
+        margin-bottom: 10px;
+        color: #555;
+      }
+      .dt-controls {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        align-items: center;
+      }
+      .dt-inputs-row {
+        display: flex;
+        gap: 5px;
+      }
+      .dt-inputs-row input {
+        padding: 8px;
+        border-radius: 8px;
+        border: 1px solid #ccc;
+        font-size: 0.8rem;
+      }
+      .btn-action {
+        cursor: pointer;
+        border: none;
+        padding: 8px 15px;
+        border-radius: 8px;
+        font-size: 0.8rem;
+        font-weight: bold;
+        transition: 0.2s;
+      }
+      .btn-blue {
+        background: var(--primary);
+        color: white;
+      }
+      .btn-gray {
+        background: #eee;
+        color: #333;
+      }
+      .btn-red {
+        background: #ffebee;
+        color: #c62828;
+      }
+
+      /* Профиль */
+      .profile {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        margin: 20px 0;
+      }
+      #avatar {
+        width: 80px;
+        height: 80px;
+        border-radius: 50%;
+        background: #ccc no-repeat center;
+        background-size: cover;
+        border: 3px solid #fff;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+      }
+      #userName {
+        margin-top: 10px;
+        border: none;
+        background: transparent;
+        text-align: center;
+        font-size: 1.3rem;
+        font-weight: bold;
+        border-bottom: 1px dashed #ccc;
+        width: 80%;
+        outline: none;
+      }
+
+      /* Смайлики */
+      .emojis {
+        display: flex;
+        justify-content: space-between;
+        margin: 20px 0;
+      }
+      .e-btn {
+        font-size: 2rem;
+        cursor: pointer;
+        border: 2px solid transparent;
+        border-radius: 15px;
+        padding: 10px;
+        background: none;
+        flex: 1;
+        filter: grayscale(100%);
+        opacity: 0.4;
+        transition: 0.3s;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+      .e-btn.active {
+        filter: grayscale(0%);
+        opacity: 1;
+        background: #f0f7ff;
+        border-color: var(--primary);
+        transform: scale(1.05);
+      }
+      .e-btn span {
+        font-size: 0.6rem;
+        font-weight: bold;
+        margin-top: 5px;
+        color: #666;
+        text-transform: uppercase;
+      }
+
+      /* Сетки */
+      .cat-title {
+        font-size: 0.75rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        margin: 15px 0 8px;
+        display: block;
+      }
+      .mood-grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 10px;
+        min-height: 20px;
+      }
+      .bubble {
+        padding: 8px 15px;
+        background: #fff;
+        border: 1px solid #eee;
+        border-radius: 20px;
+        cursor: pointer;
+        font-size: 0.85rem;
+        transition: 0.2s;
+        display: flex;
+        align-items: center;
+      }
+      .bubble.active {
+        background: var(--primary);
+        color: white;
+        border-color: var(--primary);
+      }
+      .del-x {
+        margin-left: 8px;
+        font-weight: bold;
+        color: rgba(255, 255, 255, 0.7);
+        font-size: 1.2rem;
+        line-height: 0;
+      }
+      .bubble:not(.active) .del-x {
+        color: #ccc;
+      }
+
+      /* Форма добавления */
+      .add-form {
+        display: flex;
+        gap: 5px;
+        margin-top: 15px;
+        padding-top: 15px;
+        border-top: 1px solid #eee;
+      }
+      .add-form input,
+      .add-form select {
+        border: 1px solid #ddd;
+        border-radius: 10px;
+        padding: 8px;
+        font-size: 0.8rem;
+        outline: none;
+      }
+      .add-form input {
+        flex: 1;
+      }
+      .btn-plus {
+        background: #333;
+        color: white;
+        border: none;
+        width: 40px;
+        border-radius: 10px;
+        cursor: pointer;
+        font-weight: bold;
+      }
+
+      .btn-save {
+        width: 100%;
+        padding: 18px;
+        background: var(--pos);
+        color: white;
+        border: none;
+        border-radius: 18px;
+        font-size: 1.1rem;
+        font-weight: bold;
+        cursor: pointer;
+        margin-top: 20px;
+        box-shadow: 0 4px 15px rgba(46, 204, 113, 0.3);
+      }
+      .chart-wrap {
+        height: 250px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <div class="datetime-section">
+        <div id="timeStatus">Загрузка времени...</div>
+        <div class="dt-controls">
+          <div class="dt-inputs-row" id="manualControls" style="display: none">
+            <input type="date" id="inputDate" />
+            <input type="time" id="inputTime" />
+            <button class="btn-action btn-blue" onclick="confirmManualTime()">
+              OK
+            </button>
+          </div>
+          <div id="mainTimeButtons">
+            <button class="btn-action btn-gray" onclick="showManualInputs()">
+              Изменить время
+            </button>
+            <button
+              class="btn-action btn-red"
+              id="resetTimeBtn"
+              style="display: none"
+              onclick="resetToLiveTime()"
+            >
+              Вернуть "Сейчас"
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="profile">
+        <div id="avatar" onclick="setAvatar()"><span id="avIcon">👤</span></div>
+        <input
+          type="text"
+          id="userName"
+          oninput="saveName()"
+          placeholder="Твое имя"
+        />
+      </div>
+
+      <div class="emojis">
+        <button class="e-btn" onclick="setScore(this, 10)">
+          🤩<span>Супер</span>
+        </button>
+        <button class="e-btn" onclick="setScore(this, 8)">
+          😊<span>Хорошо</span>
+        </button>
+        <button class="e-btn" onclick="setScore(this, 6)">
+          😐<span>Норм</span>
+        </button>
+        <button class="e-btn" onclick="setScore(this, 4)">
+          ☹️<span>Плохо</span>
+        </button>
+        <button class="e-btn" onclick="setScore(this, 2)">
+          😫<span>Ужас</span>
+        </button>
+      </div>
+
+      <span class="cat-title" style="color: var(--pos)">Позитив</span>
+      <div class="mood-grid" id="grid-pos"></div>
+
+      <span class="cat-title" style="color: var(--neu)">Нейтрал</span>
+      <div class="mood-grid" id="grid-neu"></div>
+
+      <span class="cat-title" style="color: var(--sos)">SOS</span>
+      <div class="mood-grid" id="grid-sos"></div>
+
+      <div class="add-form">
+        <select id="newCat">
+          <option value="pos">Позитив</option>
+          <option value="neu">Нейтрал</option>
+          <option value="sos">SOS</option>
+        </select>
+        <input type="text" id="newLabel" placeholder="Своя эмоция..." />
+        <button class="btn-plus" onclick="addNewMood()">+</button>
+      </div>
+
+      <button class="btn-save" onclick="saveEntry()">Сохранить чекин</button>
+    </div>
+
+    <div class="card">
+      <h3>Твоя история</h3>
+      <div class="chart-wrap"><canvas id="moodChart"></canvas></div>
+    </div>
+
+    <script>
+      let currentScore = null;
+      let currentMood = null;
+      let isLiveTime = true;
+      let liveInterval;
+      let fixedTimestamp = null;
+      let myChart;
+
+      const defaultMoods = [
+        { l: "Радость", c: "pos" },
+        { l: "Поток", c: "pos" },
+        { l: "Энергия", c: "pos" },
+        { l: "Спокойствие", c: "neu" },
+        { l: "Фокус", c: "neu" },
+        { l: "Усталость", c: "neu" },
+        { l: "Нужна помощь", c: "sos" },
+        { l: "Туплю", c: "sos" },
+        { l: "Выгораю", c: "sos" },
+      ];
+
+      let customMoods = JSON.parse(
+        localStorage.getItem("userCustomMoods") || "[]",
+      );
+
+      window.onload = () => {
+        setupTime();
+        loadProfile();
+        renderGrids();
+        initChart();
+      };
+
+      // --- ВРЕМЯ ---
+      function setupTime() {
+        const now = new Date();
+        document.getElementById("inputDate").value = now
+          .toISOString()
+          .split("T")[0];
+        document.getElementById("inputTime").value = now
+          .toTimeString()
+          .slice(0, 5);
+        startLiveClock();
+      }
+
+      function startLiveClock() {
+        isLiveTime = true;
+        fixedTimestamp = null;
+        document.getElementById("resetTimeBtn").style.display = "none";
+        if (liveInterval) clearInterval(liveInterval);
+        liveInterval = setInterval(() => {
+          document.getElementById("timeStatus").innerText =
+            "Сейчас: " + new Date().toLocaleString("ru-RU");
+        }, 1000);
+      }
+
+      function showManualInputs() {
+        document.getElementById("manualControls").style.display = "flex";
+        document.getElementById("mainTimeButtons").style.display = "none";
+        clearInterval(liveInterval);
+      }
+
+      function confirmManualTime() {
+        const d = document.getElementById("inputDate").value;
+        const t = document.getElementById("inputTime").value;
+        const selectedDate = new Date(`${d}T${t}`);
+        fixedTimestamp = selectedDate.getTime();
+        isLiveTime = false;
+        document.getElementById("timeStatus").innerText =
+          "Запись на: " + selectedDate.toLocaleString("ru-RU");
+        document.getElementById("manualControls").style.display = "none";
+        document.getElementById("mainTimeButtons").style.display = "block";
+        document.getElementById("resetTimeBtn").style.display = "inline-block";
+      }
+
+      function resetToLiveTime() {
+        setupTime();
+        document.getElementById("mainTimeButtons").style.display = "block";
+      }
+
+      // --- ПРОФИЛЬ ---
+      function loadProfile() {
+        const p = JSON.parse(
+          localStorage.getItem("moodUserV7") || '{"name":"Коллега","av":""}',
+        );
+        document.getElementById("userName").value = p.name;
+        if (p.av) {
+          document.getElementById("avatar").style.backgroundImage =
+            `url(${p.av})`;
+          document.getElementById("avIcon").style.display = "none";
+        }
+      }
+      function saveName() {
+        const p = JSON.parse(
+          localStorage.getItem("moodUserV7") || '{"name":"","av":""}',
+        );
+        p.name = document.getElementById("userName").value;
+        localStorage.setItem("moodUserV7", JSON.stringify(p));
+      }
+      function setAvatar() {
+        const url = prompt("URL аватарки:");
+        if (url) {
+          const p = JSON.parse(
+            localStorage.getItem("moodUserV7") || '{"name":"","av":""}',
+          );
+          p.av = url;
+          localStorage.setItem("moodUserV7", JSON.stringify(p));
+          location.reload();
+        }
+      }
+
+      // --- СЕТКА И ДОБАВЛЕНИЕ ---
+      function renderGrids() {
+        ["pos", "neu", "sos"].forEach((cat) => {
+          const div = document.getElementById("grid-" + cat);
+          div.innerHTML = "";
+          const allInCat = [...defaultMoods, ...customMoods].filter(
+            (m) => m.c === cat,
+          );
+          allInCat.forEach((m) => {
+            const b = document.createElement("div");
+            b.className = "bubble" + (currentMood === m.l ? " active" : "");
+            b.innerHTML = `<span>${m.l}</span>`;
+
+            if (customMoods.some((cm) => cm.l === m.l)) {
+              const x = document.createElement("span");
+              x.className = "del-x";
+              x.innerHTML = "&times;";
+              x.onclick = (e) => {
+                e.stopPropagation();
+                deleteMood(m.l);
+              };
+              b.appendChild(x);
+            }
+
+            b.onclick = () => {
+              currentMood = m.l;
+              renderGrids();
+            };
+            div.appendChild(b);
+          });
+        });
+      }
+
+      function addNewMood() {
+        const val = document.getElementById("newLabel").value.trim();
+        const cat = document.getElementById("newCat").value;
+        if (val) {
+          customMoods.push({ l: val, c: cat });
+          localStorage.setItem("userCustomMoods", JSON.stringify(customMoods));
+          document.getElementById("newLabel").value = "";
+          renderGrids();
+        }
+      }
+
+      function deleteMood(label) {
+        customMoods = customMoods.filter((m) => m.l !== label);
+        localStorage.setItem("userCustomMoods", JSON.stringify(customMoods));
+        if (currentMood === label) currentMood = null;
+        renderGrids();
+      }
+
+      function setScore(btn, val) {
+        document
+          .querySelectorAll(".e-btn")
+          .forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentScore = val;
+      }
+
+      // --- ГРАФИК ---
+      function saveEntry() {
+        if (!currentScore || !currentMood)
+          return alert("Сначала выбери смайл и настроение!");
+        const ts = isLiveTime ? Date.now() : fixedTimestamp;
+        const history = JSON.parse(localStorage.getItem("moodDataV7") || "[]");
+        history.push({
+          t: ts,
+          v: currentScore,
+          m: currentMood,
+          label: new Date(ts).toLocaleString("ru-RU", {
+            day: "2-digit",
+            month: "2-digit",
+            hour: "2-digit",
+            minute: "2-digit",
+          }),
+        });
+        history.sort((a, b) => a.t - b.t);
+        localStorage.setItem("moodDataV7", JSON.stringify(history));
+        updateChart();
+        alert("Записано!");
+        if (!isLiveTime) resetToLiveTime();
+      }
+
+      function initChart() {
+        const ctx = document.getElementById("moodChart").getContext("2d");
+        const data = JSON.parse(localStorage.getItem("moodDataV7") || "[]");
+        myChart = new Chart(ctx, {
+          type: "line",
+          data: {
+            labels: data.slice(-10).map((i) => i.label),
+            datasets: [
+              {
+                label: "Вайб",
+                data: data.slice(-10).map((i) => i.v),
+                borderColor: "#4a90e2",
+                tension: 0.4,
+                fill: true,
+                backgroundColor: "rgba(74, 144, 226, 0.1)",
+              },
+            ],
+          },
+          options: {
+            maintainAspectRatio: false,
+            scales: { y: { min: 0, max: 10 } },
+          },
+        });
+      }
+
+      function updateChart() {
+        const data = JSON.parse(localStorage.getItem("moodDataV7") || "[]");
+        myChart.data.labels = data.slice(-10).map((i) => i.label);
+        myChart.data.datasets[0].data = data.slice(-10).map((i) => i.v);
+        myChart.update();
+      }
+    </script>
+  </body>
+</html>
